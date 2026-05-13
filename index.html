@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0F4C81">
+<title>ระบบคัดกรองอัตโนมัติโรงพยาบาลดีบุก</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary:    #0F4C81;
+  --primary-lt: #1A6BB0;
+  --accent:     #00B4D8;
+  --success:    #22C55E;
+  --warning:    #F59E0B;
+  --danger:     #EF4444;
+  --bg:         #F0F4F8;
+  --card:       #FFFFFF;
+  --text:       #1A202C;
+  --muted:      #718096;
+  --border:     #E2E8F0;
+  --radius:     16px;
+  --shadow:     0 4px 20px rgba(15,76,129,.12);
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+body {
+  font-family:'Sarabun',sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100vh; font-size:16px;
+}
+
+/* HEADER */
+.header {
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-lt) 100%);
+  color:#fff; padding:20px 20px 36px;
+  position:relative; overflow:hidden;
+}
+.header::after {
+  content:''; position:absolute;
+  bottom:-20px; left:0; right:0; height:40px;
+  background:var(--bg);
+  border-radius:50% 50% 0 0/30px 30px 0 0;
+}
+.header-logo { font-family:'Kanit',sans-serif; font-size:12px; opacity:.65; letter-spacing:.5px; }
+.header h1   { font-family:'Kanit',sans-serif; font-size:22px; font-weight:600; margin-top:4px; }
+.header-sub  { font-size:13px; opacity:.75; margin-top:2px; }
+.header-icon {
+  position:absolute; right:30px; top:10px;
+  width:135px; height:58px;
+  background:rgba(255,255,255,215); border-radius:2%;
+  display:flex; align-items:center; justify-content:center; font-size:36px;
+}
+
+/* DATETIME */
+.datetime-display {
+  position:absolute; right:30px; top:75px;
+  font-size:13px; color:#fff; opacity:.9;
+  text-align:right; line-height:1.4;
+  font-family:'Sarabun',sans-serif;
+}
+
+/* STEPS */
+.steps { display:flex; gap:8px; padding:0 20px; margin:20px 0 4px; }
+.step { flex:1; height:4px; border-radius:2px; background:var(--border); transition:background .4s; }
+.step.done   { background:var(--accent); }
+.step.active { background:var(--primary); }
+.step-labels { display:flex; padding:0 20px; margin-bottom:14px; }
+.step-label  { flex:1; font-size:11px; font-weight:500; color:var(--muted); text-align:center; }
+.step-label.active { color:var(--primary); font-weight:700; }
+
+/* SECTION */
+.section { display:none; padding:0 14px 110px; }
+.section.active { display:block; animation:fadeUp .3s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+/* CARD */
+.card {
+  background:var(--card); border-radius:var(--radius);
+  padding:18px; box-shadow:var(--shadow); margin-bottom:14px;
+}
+.card-title {
+  font-family:'Kanit',sans-serif; font-size:15px; font-weight:600;
+  color:var(--primary); margin-bottom:14px;
+  display:flex; align-items:center; gap:8px;
+}
+
+/* SEARCH */
+.search-wrap { position:relative; margin-bottom:12px; }
+.search-wrap input {
+  width:100%; padding:13px 36px 13px 42px;
+  border:2px solid var(--border); border-radius:12px;
+  font-family:'Sarabun',sans-serif; font-size:15px;
+  color:var(--text); background:#fff;
+  outline:none; transition:border .2s;
+}
+.search-wrap input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(15,76,129,.1); }
+.search-wrap .ico {
+  position:absolute; left:14px; top:50%; transform:translateY(-50%);
+  font-size:17px; pointer-events:none; color:var(--muted);
+}
+.search-wrap .clr {
+  position:absolute; right:12px; top:50%; transform:translateY(-50%);
+  background:var(--border); border:none; border-radius:50%;
+  width:22px; height:22px; font-size:12px; cursor:pointer;
+  display:none; align-items:center; justify-content:center; color:var(--muted);
+}
+.search-wrap input:not(:placeholder-shown) ~ .clr { display:flex; }
+
+/* DEPT TABS */
+.dept-tabs {
+  display:flex; gap:6px; overflow-x:auto;
+  padding-bottom:6px; margin-bottom:12px; scrollbar-width:none;
+}
+.dept-tabs::-webkit-scrollbar { display:none; }
+.dept-tab {
+  flex-shrink:0; padding:6px 14px; border-radius:50px;
+  border:1.5px solid var(--border);
+  font-family:'Sarabun',sans-serif; font-size:13px; font-weight:500;
+  background:#fff; color:var(--muted); cursor:pointer; transition:all .2s; white-space:nowrap;
+}
+
+/* SYMPTOM LIST ปรับความยาว list*/
+.sym-list {
+  display:flex; flex-direction:column;
+  max-height:600px; overflow-y:auto;
+  border-radius:10px; border:1.5px solid var(--border);
+}
+.sym-item {
+  display:flex; align-items:center; gap:12px;
+  padding:13px 14px; border-bottom:1px solid var(--border);
+  cursor:pointer; transition:background .15s; background:#fff;
+}
+.sym-item:last-child { border-bottom:none; }
+.sym-item:hover { background:#F7FAFF; }
+.sym-item.selected { background:#EBF4FF; }
+.sym-item.selected .sym-check { background:var(--primary); border-color:var(--primary); color:#fff; }
+.sym-check {
+  width:22px; height:22px; border-radius:6px;
+  border:2px solid var(--border); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; transition:all .2s;
+}
+.sym-info { flex:1; min-width:0; }
+.sym-name { font-size:14px; font-weight:500; }
+.sym-dept { font-size:12px; color:var(--muted); margin-top:2px; display:flex; align-items:center; gap:4px; }
+.sym-dot  { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.sym-sev  { flex-shrink:0; font-size:11px; font-weight:600; padding:3px 8px; border-radius:20px; }
+.sev1 { background:#D1FAE5; color:#065F46; }
+.sev2 { background:#FEF3C7; color:#92400E; }
+.sev3 { background:#FEE2E2; color:#991B1B; }
+.sym-empty { text-align:center; padding:36px 20px; color:var(--muted); font-size:14px; }
+
+/* SELECTED TAGS */
+.sel-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.btn-clear-all {
+  margin-left:auto; padding:4px 10px; border-radius:20px;
+  background:#FEE2E2; color:#991B1B; border:none;
+  font-family:'Sarabun',sans-serif; font-size:12px; font-weight:600;
+  cursor:pointer; transition:background .2s;
+}
+.btn-clear-all:hover { background:#FECACA; }
+.sel-title  { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+.count-badge {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:20px; height:20px; border-radius:50px;
+  background:var(--primary); color:#fff; font-size:12px; font-weight:700; padding:0 5px;
+}
+.selected-tags { display:flex; flex-wrap:wrap; gap:6px; }
+.sel-tag {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:5px 8px 5px 12px; border-radius:50px; color:#fff;
+  font-size:13px; font-weight:500;
+}
+.sel-tag .rm {
+  width:16px; height:16px; border-radius:50%;
+  background:rgba(255,255,255,.3); border:none; color:#fff;
+  font-size:11px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+}
+.sel-tag .rm:hover { background:rgba(255,255,255,.5); }
+.empty-tag { font-size:13px; color:var(--muted); font-style:italic; }
+
+/* RESULT */
+.result-dept { text-align:center; padding:24px 16px; }
+.result-badge {
+  display:inline-block; padding:8px 22px; border-radius:50px;
+  font-family:'Kanit',sans-serif; font-size:13px; font-weight:600;
+  letter-spacing:.5px; color:#fff; margin-bottom:12px;
+}
+.result-dept-name { font-family:'Kanit',sans-serif; font-size:28px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.result-dept-sub  { color:var(--muted); font-size:14px; }
+.queue-box {
+  background:linear-gradient(135deg,var(--primary),var(--accent));
+  color:#fff; border-radius:16px; padding:22px; text-align:center; margin:16px 0;
+}
+.queue-label  { font-size:13px; opacity:.85; }
+.queue-number { font-family:'Kanit',sans-serif; font-size:56px; font-weight:700; line-height:1.1; }
+.alt-list { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.alt-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 14px; background:var(--bg); border-radius:10px; font-size:14px;
+}
+.alt-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.syms-matched { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.sym-tag-r { padding:4px 10px; border-radius:20px; background:#EBF4FF; color:var(--primary); font-size:13px; font-weight:500; }
+
+/* BUTTONS */
+.btn {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; padding:14px; border-radius:12px; border:none;
+  font-family:'Kanit',sans-serif; font-size:16px; font-weight:600;
+  cursor:pointer; transition:all .2s;
+}
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-lt)); color:#fff; box-shadow:0 4px 14px rgba(15,76,129,.35); }
+.btn-primary:active { transform:scale(.98); }
+.btn-primary:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+.btn-outline { background:transparent; color:var(--primary); border:2px solid var(--primary); }
+.btn-success { background:linear-gradient(135deg,#16A34A,#22C55E); color:#fff; box-shadow:0 4px 14px rgba(34,197,94,.35); }
+
+/* BOTTOM BAR */
+.bottom-bar {
+  position:fixed; bottom:0; left:0; right:0;
+  padding:12px 16px 20px; background:#fff;
+  box-shadow:0 -4px 20px rgba(0,0,0,.08); z-index:100; display:flex; gap:10px;
+}
+
+/* SPINNER */
+.spinner {
+  width:36px; height:36px; border:3px solid var(--border);
+  border-top-color:var(--primary); border-radius:50%;
+  animation:spin .7s linear infinite; margin:0 auto 10px;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(12px);
+  background:#1A202C; color:#fff; padding:10px 20px; border-radius:50px;
+  font-size:14px; opacity:0; transition:all .3s; z-index:200; white-space:nowrap; pointer-events:none;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+\\ปรับความกว้าง ช่อง list\\
+@media(min-width:600px){
+  .section { max-width:600px; margin:0 auto; }
+  .bottom-bar { max-width:600px; left:50%; transform:translateX(-50%); border-radius:16px 16px 0 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">
+  <img src="logo.png" alt="logo" style="width:120px;height:120px;object-fit:contain;">
+</div>
+  <div class="datetime-display" id="dateTimeDisplay">
+    <div id="dateText">-</div>
+    <div id="timeText">-</div>
+  </div>
+  <div class="header-logo">ระบบคัดกรองอัตโนมัติ</div>
+  <h1 id="hospitalName">โรงพยาบาลดีบุก</h1>
+  <div class="header-sub">เลือกอาการเพื่อรับการคัดกรองแผนก</div>
+</div>
+
+<div class="steps">
+  <div class="step active" id="s0"></div>
+  <div class="step" id="s1"></div>
+</div>
+<div class="step-labels">
+  <div class="step-label active" id="sl0">เลือกอาการ</div>
+  <div class="step-label" id="sl1">ผลการคัดกรอง</div>
+</div>
+
+<!-- ออ STEP 0: เลือกอาการ ออ -->
+<div class="section active" id="sec0">
+
+  <!-- อาการที่เลือก -->
+  <div class="card">
+    <div class="sel-header">
+      <div class="sel-title">อาการที่เลือกแล้ว</div>
+      <span class="count-badge" id="selCount">0</span>
+      <button class="btn-clear-all" id="btnClearAll" onclick="clearAll()" style="display:none">ล้างทั้งหมด</button>
+    </div>
+    <div class="selected-tags" id="selectedTags">
+      <span class="empty-tag">ยังไม่ได้เลือกอาการ</span>
+    </div>
+  </div>
+
+  <!-- ค้นหา + list -->
+  <div class="card">
+    <div class="card-title">ค้นหาและเลือกอาการ</div>
+
+    <div class="search-wrap">
+      <span class="ico">🔍️</span>
+      <input type="text" id="symSearch" placeholder="พิมพ์ค้นหา เช่น ปวดหัว, มีไข้, ปวดเข่า...">
+      <button class="clr" id="clrBtn" onclick="clearSearch()">ล้างการค้นหา</button>
+    </div>
+
+    <div class="dept-tabs" id="deptTabs">
+      <div class="dept-tab" style="background:var(--primary);color:#fff;border-color:transparent" data-code="" onclick="setDept(this,'')">ทั้งหมด</div>
+    </div>
+
+    <div class="sym-list" id="symList">
+      <div style="padding:36px;text-align:center">
+        <div class="spinner"></div>
+        <div style="color:var(--muted);font-size:14px">กำลังโหลดข้อมูล...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ออ STEP 1: ผลคัดกรอง ออ -->
+<div class="section" id="sec1">
+  <div class="card">
+    <div class="result-dept" id="resultContent">
+      <div class="spinner"></div>
+      <div style="color:var(--muted);font-size:14px;margin-top:4px">กำลังวิเคราะห์...</div>
+    </div>
+  </div>
+  <div id="altCard" style="display:none">
+    <div class="card">
+      <div class="card-title">แผนกที่เกี่ยวข้องอื่น</div>
+      <div class="alt-list" id="altList"></div>
+    </div>
+  </div>
+  <div id="matchedCard" style="display:none">
+    <div class="card">
+      <div class="card-title">อาการที่ตรงกัน</div>
+      <div class="syms-matched" id="matchedSyms"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar" id="bottomBar">
+  <button class="btn btn-primary" id="btnAnalyze" onclick="goAnalyze()" disabled>วิเคราะห์อาการ 💡</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ? FIX: ใช้ path สัมบูรณ์จาก root ของ server แทน relative path
+// เปลี่ยน '/triage_system/api' ให้ตรงกับชื่อโฟลเดอร์โปรเจกต์ของคุณ
+const API = (function() {
+  const parts = window.location.pathname.split('/').filter(Boolean);
+  // ถ้า index.html อยู่ใน root folder เช่น /triage_system/index.html  parts[0] = 'triage_system'
+  const base = parts.length > 0 ? '/' + parts[0] : '';
+  return base + '/api';
+})();
+let allSymptoms = [], allDepts = [];
+let selectedIds = new Set(); // เก็บเป็น number เสมอ
+let activeDept  = '';
+let searchQ     = '';
+let triageResult = null;
+
+// ฤฤ DateTime ฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤ
+function updateDateTime() {
+  const now = new Date();
+  
+  // ฟอร์แมตวันที่
+  const options = { 
+    weekday: 'long', 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric'
+  };
+  const dateStr = now.toLocaleDateString('th-TH', options);
+  
+  // ฟอร์แมตเวลา
+  const timeStr = now.toLocaleTimeString('th-TH', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+  
+  document.getElementById('dateText').textContent = dateStr;
+  document.getElementById('timeText').textContent = timeStr;
+}
+
+// เรียกครั้งแรก
+updateDateTime();
+// อัปเดตทุกวินาที
+setInterval(updateDateTime, 1000);
+
+// ฤฤ Init ฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤ
+async function init() {
+  try {
+    const s = await req('GET','settings');
+    if (s.data?.hospital_name) document.getElementById('hospitalName').textContent = s.data.hospital_name;
+  } catch(e){}
+  await loadData();
+}
+
+async function loadData() {
+  try {
+    const [dr, sr] = await Promise.all([req('GET','departments'), req('GET','symptoms')]);
+    allDepts    = dr.data;
+    // ? FIX: แปลง id ทุกตัวเป็น number เพื่อให้ === เปรียบเทียบได้ถูกต้อง
+    allSymptoms = sr.data.map(s => ({ ...s, id: Number(s.id), department_id: Number(s.department_id) }));
+    buildTabs();
+    render();
+  } catch(e) {
+    document.getElementById('symList').innerHTML = '<div class="sym-empty">❌❌ ไม่สามารถโหลดข้อมูลได้ ❌❌</div>';
+  }
+}
+
+// ฤฤ Tabs ฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤ
+function buildTabs() {
+  const wrap = document.getElementById('deptTabs');
+  allDepts.forEach(d => {
+    const el = document.createElement('div');
+    el.className   = 'dept-tab';
+    el.dataset.code = d.code;
+    el.textContent  = d.name_th;
+    el.onclick = () => setDept(el, d.code);
+    wrap.appendChild(el);
+  });
+}
+
+function setDept(el, code) {
+  document.querySelectorAll('.dept-tab').forEach(t => {
+    t.style.background   = '';
+    t.style.color        = '';
+    t.style.borderColor  = '';
+  });
+  const dept = allDepts.find(d => d.code === code);
+  el.style.background  = dept ? dept.color : 'var(--primary)';
+  el.style.color       = '#fff';
+  el.style.borderColor = 'transparent';
+  activeDept = code;
+  render();
+}
+
+// ฤฤ Search ฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤ
+document.getElementById('symSearch').addEventListener('input', function() {
+  searchQ = this.value.trim().toLowerCase();
+  render();
+});
+function clearSearch() {
+  document.getElementById('symSearch').value = '';
+  searchQ = '';
+  render();
+}
+
+// ฤฤ Render list ฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤ
+function render() {
+  let list = allSymptoms;
+  // ? FIX: เพิ่ม null-safe check ก่อน filter
+  if (activeDept) list = list.filter(s => (s.dept_code || '') === activeDept);
+  if (searchQ)    list = list.filter(s =>
+    s.symptom_name_th.toLowerCase().includes(searchQ) ||
+    (s.keywords||'').toLowerCase().includes(searchQ) ||
+    (s.dept_name||'').toLowerCase().includes(searchQ)
+  );
+
+  if (!list.length) {
+    document.getElementById('symList').innerHTML = `<div class="sym-empty">❌ ไม่พบอาการที่ค้นหา<br><small style="font-size:12px;margin-top:4px;display:block">ลองใช้คำค้นอื่น หรือดูทุกแผนก</small></div>`;
+    return;
+  }
+
+  const SL = ['','เล็กน้อย','ปานกลาง','รุนแรง'];
+  const SC = ['','sev1','sev2','sev3'];
+
+  document.getElementById('symList').innerHTML = list.map(s => {
+    const sel  = selectedIds.has(s.id);
+    const dept = allDepts.find(d => d.code === s.dept_code);
+    const name = searchQ
+      ? s.symptom_name_th.replace(new RegExp(`(${searchQ.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi'),
+          '<mark style="background:#FEF3C7;border-radius:3px;padding:0 1px">$1</mark>')
+      : s.symptom_name_th;
+    return `
+    <div class="sym-item${sel?' selected':''}" onclick="toggle(${s.id})">
+      <div class="sym-check">${sel?'❌':''}</div>
+      <div class="sym-info">
+        <div class="sym-name">${name}</div>
+        <div class="sym-dept">
+          <span class="sym-dot" style="background:${dept?.color||'#999'}"></span>
+          ${s.dept_name}
+        </div>
+      </div>
+      <span class="sym-sev ${SC[s.severity]}">${SL[s.severity]}</span>
+    </div>`;
+  }).join('');
+}
+
+// ฤฤ Toggle ฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤ
+function toggle(id) {
+  id = Number(id); // ? FIX: แปลงเป็น number เสมอ
+  selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
+  render();
+  renderTags();
+  document.getElementById('btnAnalyze').disabled = selectedIds.size === 0;
+}
+
+function removeSym(id) {
+  id = Number(id); // ? FIX
+  selectedIds.delete(id);
+  render();
+  renderTags();
+  document.getElementById('btnAnalyze').disabled = selectedIds.size === 0;
+}
+
+function clearAll() {
+  selectedIds.clear();
+  render();
+  renderTags();
+  document.getElementById('btnAnalyze').disabled = true;
+}
+
+function renderTags() {
+  const wrap = document.getElementById('selectedTags');
+  const btnClear = document.getElementById('btnClearAll');
+  document.getElementById('selCount').textContent = selectedIds.size;
+  if (!selectedIds.size) {
+    wrap.innerHTML = '<span class="empty-tag">ยังไม่ได้เลือกอาการ</span>';
+    btnClear.style.display = 'none';
+    return;
+  }
+  btnClear.style.display = '';
+  wrap.innerHTML = [...selectedIds].map(id => {
+    const s    = allSymptoms.find(x => x.id === id);
+    const dept = allDepts.find(d => d.code === s?.dept_code);
+    return `<span class="sel-tag" style="background:${dept?.color||'var(--primary)'}">
+      ${s?.symptom_name_th||'?'}
+      <button class="rm" onclick="event.stopPropagation();removeSym(${id})">⛔</button>
+    </span>`;
+  }).join('');
+}
+
+// ฤฤ Step 0  1 ฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤ
+async function goAnalyze() {
+  if (!selectedIds.size) { toast('?? กรุณาเลือกอาการอย่างน้อย 1 อาการ'); return; }
+  // show step 1
+  document.getElementById('sec0').classList.remove('active');
+  document.getElementById('sec1').classList.add('active');
+  document.getElementById('s0').className = 'step done';
+  document.getElementById('s1').className = 'step active';
+  document.getElementById('sl0').className = 'step-label';
+  document.getElementById('sl1').className = 'step-label active';
+  document.getElementById('bottomBar').innerHTML = `<button class="btn btn-outline" onclick="goBack()"> กลับแก้ไข</button><button class="btn btn-primary" disabled>กำลังวิเคราะห์...</button>`;
+
+  try {
+    const complaint = [...selectedIds].map(id => allSymptoms.find(s=>s.id===id)?.symptom_name_th||'').join(', ');
+    const res = await req('POST','triage',{ chief_complaint:complaint, symptom_ids:[...selectedIds] });
+    triageResult = res.data;
+    renderResult(triageResult);
+    document.getElementById('bottomBar').innerHTML = `
+      <button class="btn btn-outline" onclick="goBack()">กลับแก้ไข</button>
+      <button class="btn btn-primary" onclick="location.reload()">ผู้ป่วยรายถัดไป</button>`;
+  } catch(e) {
+    document.getElementById('resultContent').innerHTML = '<p style="color:var(--danger);padding:20px">เกิดข้อผิดพลาด กรุณาลองใหม่</p>';
+    document.getElementById('bottomBar').innerHTML = `<button class="btn btn-outline" onclick="goBack()"> กลับ</button>`;
+  }
+}
+
+function goBack() {
+  document.getElementById('sec1').classList.remove('active');
+  document.getElementById('sec0').classList.add('active');
+  document.getElementById('s0').className = 'step active';
+  document.getElementById('s1').className = 'step';
+  document.getElementById('sl0').className = 'step-label active';
+  document.getElementById('sl1').className = 'step-label';
+  document.getElementById('altCard').style.display     = 'none';
+  document.getElementById('matchedCard').style.display = 'none';
+  document.getElementById('resultContent').innerHTML   = '<div class="spinner"></div>';
+  document.getElementById('bottomBar').innerHTML = `<button class="btn btn-primary" id="btnAnalyze" onclick="goAnalyze()" ${selectedIds.size?'':'disabled'}>วิเคราะห์อาการ ??</button>`;
+}
+
+function renderResult(data) {
+  const dept = data.recommended_department;
+  document.getElementById('resultContent').innerHTML = `
+    <div class="result-badge" style="background:${dept.color}">${dept.code}</div>
+    <div class="result-dept-name">${dept.name_th}</div>
+    <div class="result-dept-sub">${dept.name_en||''}</div>
+    <p style="margin-top:10px;color:var(--muted);font-size:13px">แนะนำให้ไปรับบริการที่แผนกนี้</p>
+  `;
+  if (data.alternatives?.length) {
+    document.getElementById('altCard').style.display = '';
+    document.getElementById('altList').innerHTML = data.alternatives.map(a=>
+      `<div class="alt-item"><div class="alt-dot" style="background:${a.color}"></div><span>${a.name_th}</span><span style="margin-left:auto;color:var(--muted);font-size:13px">${a.code}</span></div>`
+    ).join('');
+  }
+  if (data.matched_symptoms?.length) {
+    document.getElementById('matchedCard').style.display = '';
+    document.getElementById('matchedSyms').innerHTML = data.matched_symptoms.map(s=>
+      `<span class="sym-tag-r"> ${s}</span>`).join('');
+  }
+}
+
+
+// ฤฤ Helpers ฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤฤ
+async function req(method, endpoint, body) {
+  const opts = { method, headers:{'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(`${API}/${endpoint}`, opts);
+  const d = await r.json();
+  if (!d.success) throw new Error(d.message);
+  return d;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+init();
+</script>
+</body>
+</html>
